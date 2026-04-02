@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pemandu Bijak Digraf</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Andika&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #FFD700;
+            --secondary: #4CAF50;
+            --accent: #FF5722;
+            --sky: #87CEEB;
+            --road: #555;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Andika', sans-serif;
+            background-color: var(--sky);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        /* --- Laman Mula --- */
+        #landing-page {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: white;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .title-main {
+            font-family: 'Fredoka One', cursive;
+            color: var(--accent);
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px #fff;
+        }
+
+        input[type="text"] {
+            padding: 15px;
+            font-size: 1.2rem;
+            border-radius: 15px;
+            border: 3px solid var(--secondary);
+            width: 80%;
+            max-width: 300px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        /* --- Panel Atas --- */
+        #top-panel {
+            background: white;
+            padding: 10px;
+            display: flex;
+            justify-content: space-around;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+
+        /* --- Kawasan Animasi --- */
+        #game-area {
+            flex: 1;
+            position: relative;
+            background: linear-gradient(to bottom, var(--sky) 70%, #90EE90 70%);
+            overflow: hidden;
+        }
+
+        .road {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            height: 60px;
+            background-color: var(--road);
+            border-top: 4px dashed white;
+            border-bottom: 4px solid white;
+        }
+
+        #car {
+            position: absolute;
+            bottom: 25px;
+            left: 0;
+            width: 80px;
+            height: auto;
+            transition: left 1s ease-in-out;
+            z-index: 5;
+            /* Kereta menghadap ke kanan (destinasi) */
+            transform: scaleX(1); 
+        }
+
+        #destination-icon {
+            position: absolute;
+            bottom: 20px;
+            right: 10px;
+            font-size: 60px;
+            z-index: 4;
+        }
+
+        /* --- Kawasan Teks --- */
+        #instruction-panel {
+            background: white;
+            padding: 20px;
+            border-radius: 25px 25px 0 0;
+            text-align: center;
+            box-shadow: 0 -5px 15px rgba(0,0,0,0.1);
+        }
+
+        #level-indicator {
+            color: var(--secondary);
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        #sentence-display {
+            font-size: 1.8rem;
+            margin: 15px 0;
+            color: #333;
+            font-weight: bold;
+            min-height: 2.2rem;
+        }
+
+        /* --- Butang Mikrofon --- */
+        #mic-container {
+            margin: 10px 0;
+        }
+
+        #mic-btn {
+            background-color: var(--secondary);
+            border: none;
+            border-radius: 50%;
+            width: 90px;
+            height: 90px;
+            box-shadow: 0 6px #2E7D32;
+            cursor: pointer;
+            transition: 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+        }
+
+        #mic-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px #2E7D32;
+        }
+
+        #mic-btn.listening {
+            background-color: var(--accent);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        #mic-btn svg {
+            fill: white;
+            width: 45px;
+            height: 45px;
+        }
+
+        #feedback-msg {
+            margin-top: 10px;
+            font-size: 1rem;
+            color: #555;
+            min-height: 1.2rem;
+            padding: 0 10px;
+        }
+
+        /* --- Sijil Penamat --- */
+        #sijil-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 200;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #sijil-box {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            width: 85%;
+            max-width: 400px;
+            text-align: center;
+            border: 10px double var(--primary);
+        }
+
+        .sijil-title {
+            font-family: 'Fredoka One', cursive;
+            color: #d4af37;
+            font-size: 1.8rem;
+        }
+
+        .btn-restart {
+            margin-top: 20px;
+            padding: 10px 25px;
+            background: var(--secondary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* --- Responsif --- */
+        @media (max-width: 400px) {
+            #sentence-display { font-size: 1.4rem; }
+            .title-main { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="landing-page">
+        <div class="title-main">Pemandu Bijak<br>Digraf 🚗</div>
+        <input type="text" id="player-name-input" placeholder="Masukkan Nama Murid" autocomplete="off">
+        <button class="btn-restart" onclick="mulaPermainan()" style="font-size: 1.2rem; padding: 15px 40px;">MULA</button>
+    </div>
+
+    <div id="top-panel">
+        <div>👤 <span id="display-name">-</span></div>
+        <div>⭐ Markah: <span id="display-score">0</span></div>
+    </div>
+
+    <div id="game-area">
+        <div id="destination-icon">🏫</div>
+        <div class="road"></div>
+        <div id="car">
+            <svg viewBox="0 0 100 60" xmlns="http://www.w3.org/2000/svg">
+                <path d="M10 40 L10 25 Q10 15 25 15 L60 15 Q85 15 90 30 L90 40 Z" fill="#FF5252"/>
+                <rect x="15" y="20" width="20" height="10" fill="white" />
+                <rect x="40" y="20" width="15" height="10" fill="white" />
+                <circle cx="25" cy="45" r="8" fill="#333" />
+                <circle cx="75" cy="45" r="8" fill="#333" />
+                <rect x="85" y="25" width="5" height="5" fill="yellow" />
+            </svg>
+        </div>
+    </div>
+
+    <div id="instruction-panel">
+        <div id="level-indicator">Tahap 1 / 5</div>
+        <div id="sentence-display">Sedia untuk bermula?</div>
+        
+        <div id="mic-container">
+            <button id="mic-btn" title="Tekan & Baca">
+                <svg viewBox="0 0 24 24">
+                    <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/>
+                    <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
+                </svg>
+            </button>
+            <div style="font-weight: bold; margin-top: 5px; color: var(--secondary);">Tekan & Baca</div>
+        </div>
+
+        <div id="feedback-msg">Klik butang mikrofon untuk menyebut ayat.</div>
+    </div>
+
+    <div id="sijil-overlay">
+        <div id="sijil-box">
+            <div class="sijil-title">SIJIL PEMANDU BIJAK 🏆</div>
+            <hr>
+            <p><strong>Nama Murid:</strong> <span id="sijil-name">Nama</span></p>
+            <p><strong>Skor Sebutan:</strong> <span id="sijil-score">0</span> / 5</p>
+            <p style="color: var(--secondary); font-weight: bold;">Status: <span id="sijil-status">Pemandu Hebat!</span></p>
+            <p>Anda telah sampai ke destinasi dengan selamat.</p>
+            <button class="btn-restart" onclick="location.reload()">MAIN SEMULA</button>
+        </div>
+    </div>
+
+    <script>
+        // --- Konfigurasi Data ---
+        const ayatArray = [
+            "Saya bangun pagi.",
+            "Ibu nyanyi lagu.",
+            "Abang syampu rambut.",
+            "Ayah pasang khemah.",
+            "Kakak solat maghrib."
+        ];
+
+        let currentLevel = 0;
+        let score = 0;
+        let playerName = "";
+
+        // --- Elemen DOM ---
+        const car = document.getElementById('car');
+        const sentenceDisplay = document.getElementById('sentence-display');
+        const levelIndicator = document.getElementById('level-indicator');
+        const scoreDisplay = document.getElementById('display-score');
+        const feedbackMsg = document.getElementById('feedback-msg');
+        const micBtn = document.getElementById('mic-btn');
+
+        // --- Pengecaman Suara ---
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        if (!SpeechRecognition) {
+            alert("Pelayar ini tidak menyokong pengecaman suara. Sila gunakan Google Chrome (Android/PC) atau Safari (iOS).");
+            document.getElementById('feedback-msg').innerText = "Ralat: Pengecaman suara tidak disokong.";
+        }
+
+        const recognition = new SpeechRecognition();
+        recognition.lang = "ms-MY";
+        recognition.continuous = false;
+        recognition.interimResults = false;
+
+        // --- Fungsi Permainan ---
+        function mulaPermainan() {
+            const input = document.getElementById('player-name-input').value;
+            if (input.trim() === "") {
+                alert("Sila masukkan nama murid!");
+                return;
+            }
+            playerName = input;
+            document.getElementById('display-name').innerText = playerName;
+            document.getElementById('landing-page').style.display = 'none';
+            
+            // Minta akses mikrofon awal
+            navigator.mediaDevices.getUserMedia({ audio: true })
+            .then(() => { updateDisplay(); })
+            .catch(err => {
+                alert("Sila benarkan akses mikrofon untuk bermain permainan ini.");
+                console.error(err);
+            });
+        }
+
+        function updateDisplay() {
+            if (currentLevel < ayatArray.length) {
+                sentenceDisplay.innerText = ayatArray[currentLevel];
+                levelIndicator.innerText = `Tahap ${currentLevel + 1} / 5`;
+                // Gerakkan kereta berdasarkan tahap
+                const progress = (currentLevel / (ayatArray.length)) * 80;
+                car.style.left = `${progress}%`;
+            } else {
+                tamatPermainan();
+            }
+        }
+
+        micBtn.addEventListener("click", () => {
+            try {
+                recognition.start();
+                feedbackMsg.innerText = "Sila sebut ayat di atas...";
+                micBtn.classList.add('listening');
+            } catch (e) {
+                console.log("Recognition sudah aktif.");
+            }
+        });
+
+        recognition.onresult = function(event) {
+            const transcript = event.results[0][0].transcript.toLowerCase().replace(/[.,?!]/g, "");
+            const target = ayatArray[currentLevel].toLowerCase().replace(/[.,?!]/g, "");
+            
+            console.log("Disebut:", transcript);
+            console.log("Sasaran:", target);
+
+            if (checkPronunciation(transcript, target)) {
+                processBetul();
+            } else {
+                processSalah(target);
+            }
+        };
+
+        recognition.onerror = function(event) {
+            micBtn.classList.remove('listening');
+            if (event.error === 'no-speech') {
+                feedbackMsg.innerText = "Tiada suara dikesan. Sila cuba lagi.";
+            } else {
+                console.error("Ralat Recognition:", event.error);
+            }
+        };
+
+        recognition.onend = function() {
+            micBtn.classList.remove('listening');
+        };
+
+        // --- Logik Toleransi Sebutan ---
+        function checkPronunciation(spoken, target) {
+            // Pecahkan kepada perkataan
+            const spokenWords = spoken.split(" ");
+            const targetWords = target.split(" ");
+            
+            let matches = 0;
+            targetWords.forEach(word => {
+                if (spoken.includes(word)) matches++;
+            });
+
+            const accuracy = (matches / targetWords.length);
+            return accuracy >= 0.75; // Toleransi 75% tepat
+        }
+
+        function processBetul() {
+            score += 20;
+            scoreDisplay.innerText = score;
+            currentLevel++;
+            feedbackMsg.style.color = "var(--secondary)";
+            feedbackMsg.innerText = "BAGUS! Sebutan anda betul. 🌟";
+            
+            setTimeout(() => {
+                feedbackMsg.style.color = "#555";
+                updateDisplay();
+            }, 1500);
+        }
+
+        function processSalah(target) {
+            feedbackMsg.style.color = "var(--accent)";
+            
+            let tip = "Sila cuba lagi.";
+            if (target.includes("ng")) tip = 'Ingat kawan-kawan, sebut "ng" seperti bunyi loceng "ng-ng-ng"! 🔔';
+            else if (target.includes("ny")) tip = 'Sebut "ny" seperti bunyi "nyam-nyam" makan! 😋';
+            else if (target.includes("sy")) tip = 'Sebut "sy" seperti kita suruh orang diam, "shhh"! 🤫';
+            
+            feedbackMsg.innerText = tip;
+        }
+
+        function tamatPermainan() {
+            car.style.left = "85%";
+            setTimeout(() => {
+                document.getElementById('sijil-name').innerText = playerName;
+                document.getElementById('sijil-score').innerText = (score / 20);
+                document.getElementById('sijil-overlay').style.display = 'flex';
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
